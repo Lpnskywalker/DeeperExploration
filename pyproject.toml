@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deeper-exploration"
+version = "0.1.0"
+description = "A modern asset inspection and conversion workstation"
+authors = [{name = "lpnskywalker"}]
+requires-python = ">=3.11"
+dependencies = ["pyassimp>=5.2.5", "numpy>=1.25", "Pillow>=10.0", "PyOpenGL>=3.1.10", "pyopengltk>=0.0.4", "cadquery-ocp>=8.0.1.1.0"]
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.14"]
+
+[project.scripts]
+deeper-exploration = "deep_explorer.app:main"
+deeper-exploration-cli = "deep_explorer.cli:main"
+deeper-exploration-blender-worker = "deep_explorer.blender_worker:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
