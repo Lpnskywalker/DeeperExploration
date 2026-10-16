@@ -21,7 +21,8 @@ try {
 
     $packageDirectory = Join-Path $projectRoot "dist\DeeperExploration"
     $archive = Join-Path $projectRoot "dist\DeeperExploration-windows.zip"
-    Compress-Archive -Path (Join-Path $packageDirectory "*") -DestinationPath $archive -Force
+    & tar.exe -a -cf $archive -C $packageDirectory .
+    if ($LASTEXITCODE -ne 0) { throw "Creating the Windows ZIP failed." }
     Write-Host "Executable: $(Join-Path $packageDirectory 'DeeperExploration.exe')"
     Write-Host "Package:    $archive"
 }

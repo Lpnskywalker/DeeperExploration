@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+
+import numpy as np
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -229,6 +231,16 @@ class MeshOperationTests(unittest.TestCase):
         self.assertEqual(image.size, (64, 48))
         self.assertEqual(image.mode, "RGB")
         self.assertGreater(max(high - low for low, high in image.getextrema()), 50)
+
+    def test_ray_tracer_camera_uses_positive_z_as_world_up(self) -> None:
+        tracer = RayTracer(Viewport3D.prepare_mesh_data(make_demo_scene()))
+        origins, directions = tracer._camera_rays(CameraSettings(yaw=0.0, pitch=0.0), 3, 3, np.asarray([1]), 0)
+        center_ray = directions[1]
+
+        self.assertAlmostEqual(float(center_ray[0]), 0.0, places=6)
+        self.assertGreater(float(center_ray[1]), 0.99)
+        self.assertAlmostEqual(float(center_ray[2]), 0.0, places=6)
+        self.assertLess(float(origins[1, 1]), float(tracer.minimum[1]))
 
     def test_axis_conversion_and_reduction_produce_valid_indices(self) -> None:
         mesh = Mesh(

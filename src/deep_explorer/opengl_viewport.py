@@ -336,24 +336,22 @@ class Viewport3D(ttk.Frame):
             GL.glOrtho(-half_height * aspect, half_height * aspect, -half_height, half_height, -radius * 10.0, radius * 10.0)
         GL.glMatrixMode(GL.GL_MODELVIEW)
         GL.glLoadIdentity()
-        if perspective:
-            GLU.gluLookAt(0.0, 0.0, distance, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
-        else:
-            GL.glTranslatef(0.0, 0.0, -radius * 3.0)
+        camera_distance = distance if perspective else radius * 3.0
+        GLU.gluLookAt(0.0, -camera_distance, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
         azimuth, elevation = radians(self.light_azimuth), radians(self.light_elevation)
         GL.glLightfv(
             GL.GL_LIGHT0,
             GL.GL_POSITION,
             (
                 cos(elevation) * cos(azimuth),
-                sin(elevation),
                 cos(elevation) * sin(azimuth),
+                sin(elevation),
                 0.0,
             ),
         )
         GL.glTranslatef(pan_x, pan_y, 0.0)
         GL.glRotatef(pitch, 1.0, 0.0, 0.0)
-        GL.glRotatef(yaw, 0.0, 1.0, 0.0)
+        GL.glRotatef(yaw, 0.0, 0.0, 1.0)
         GL.glTranslatef(-float(center[0]), -float(center[1]), -float(center[2]))
         if self.show_grid:
             self._draw_ground_grid(minimum, maximum, radius)
@@ -439,14 +437,14 @@ class Viewport3D(ttk.Frame):
     @staticmethod
     def _draw_ground_grid(minimum: np.ndarray, maximum: np.ndarray, radius: float) -> None:
         center_x = float((minimum[0] + maximum[0]) * 0.5)
-        center_z = float((minimum[2] + maximum[2]) * 0.5)
-        extent = max(float(maximum[0] - minimum[0]), float(maximum[2] - minimum[2]), radius * 2.0)
+        center_y = float((minimum[1] + maximum[1]) * 0.5)
+        extent = max(float(maximum[0] - minimum[0]), float(maximum[1] - minimum[1]), radius * 2.0)
         half_span = extent * 0.7
         spacing = Viewport3D._grid_spacing(extent)
         first_x = floor((center_x - half_span) / spacing)
         last_x = ceil((center_x + half_span) / spacing)
-        first_z = floor((center_z - half_span) / spacing)
-        last_z = ceil((center_z + half_span) / spacing)
+        first_y = floor((center_y - half_span) / spacing)
+        last_y = ceil((center_y + half_span) / spacing)
         GL.glDisable(GL.GL_LIGHTING)
         GL.glLineWidth(1.0)
         GL.glBegin(GL.GL_LINES)
@@ -454,14 +452,14 @@ class Viewport3D(ttk.Frame):
             coordinate = index * spacing
             strength = 0.34 if index % 5 == 0 else 0.22
             GL.glColor3f(strength, strength + 0.025, strength + 0.035)
-            GL.glVertex3f(coordinate, 0.0, center_z - half_span)
-            GL.glVertex3f(coordinate, 0.0, center_z + half_span)
-        for index in range(first_z, last_z + 1):
+            GL.glVertex3f(coordinate, center_y - half_span, 0.0)
+            GL.glVertex3f(coordinate, center_y + half_span, 0.0)
+        for index in range(first_y, last_y + 1):
             coordinate = index * spacing
             strength = 0.34 if index % 5 == 0 else 0.22
             GL.glColor3f(strength, strength + 0.025, strength + 0.035)
-            GL.glVertex3f(center_x - half_span, 0.0, coordinate)
-            GL.glVertex3f(center_x + half_span, 0.0, coordinate)
+            GL.glVertex3f(center_x - half_span, coordinate, 0.0)
+            GL.glVertex3f(center_x + half_span, coordinate, 0.0)
         GL.glEnd()
         GL.glEnable(GL.GL_LIGHTING)
 

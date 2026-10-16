@@ -225,14 +225,18 @@ class RayTracer:
         radius = max(float(np.max(self.maximum - self.minimum)) * 0.5, 1.0)
         yaw, pitch = radians(camera.yaw), radians(camera.pitch)
         orbit = np.asarray(
-            (-sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)),
+            (-sin(yaw) * cos(pitch), -cos(yaw) * cos(pitch), sin(pitch)),
             dtype=np.float64,
         )
         distance = radius * 2.8 / max(camera.zoom, 1e-6)
-        world_up = np.asarray((0.0, 1.0, 0.0))
+        world_up = np.asarray((0.0, 0.0, 1.0))
         forward = -orbit
         right = np.cross(forward, world_up)
-        right /= max(np.linalg.norm(right), 1e-12)
+        right_length = np.linalg.norm(right)
+        if right_length < 1e-12:
+            right = np.asarray((1.0, 0.0, 0.0))
+        else:
+            right /= right_length
         up = np.cross(right, forward)
         target = center - right * camera.pan_x - up * camera.pan_y
         origin = target + orbit * distance
@@ -255,7 +259,7 @@ class RayTracer:
     def _sky(directions: np.ndarray, background: tuple[float, float, float]) -> np.ndarray:
         horizon = np.asarray(background, dtype=np.float64)
         zenith = np.asarray((0.12, 0.19, 0.30), dtype=np.float64)
-        blend = np.clip(directions[:, 1] * 0.5 + 0.5, 0.0, 1.0)[:, None]
+        blend = np.clip(directions[:, 2] * 0.5 + 0.5, 0.0, 1.0)[:, None]
         return horizon * (1.0 - blend) + zenith * blend
 
     def _trace_radiance(
@@ -270,10 +274,10 @@ class RayTracer:
         plane_hit = np.zeros(len(origins), dtype=bool)
         if settings.ground:
             radius = max(float(np.max(self.maximum - self.minimum)) * 0.5, 1.0)
-            ground_y = float(self.minimum[1] - radius * 0.06)
-            denominator = directions[:, 1]
+            ground_z = float(self.minimum[2] - radius * 0.06)
+            denominator = directions[:, 2]
             plane_distance = np.divide(
-                ground_y - origins[:, 1],
+                ground_z - origins[:, 2],
                 denominator,
                 out=np.full(len(origins), np.inf),
                 where=np.abs(denominator) > 1e-10,
@@ -303,9 +307,9 @@ class RayTracer:
             metallic[model] = self.metallic[tri_ids]
             roughness[model] = self.roughness[tri_ids]
         if np.any(~model):
-            normal[~model] = (0.0, 1.0, 0.0)
+            normal[~model] = (0.0, 0.0, 1.0)
             check_scale = max(float(np.max(self.maximum - self.minimum)) / 10.0, 1e-3)
-            cells = np.floor(points[~model][:, (0, 2)] / check_scale).astype(np.int64)
+            cells = np.floor(points[~model][:, (0, 1)] / check_scale).astype(np.int64)
             checker = (cells[:, 0] + cells[:, 1]) & 1
             base_color[~model] = np.where(checker[:, None] == 0, (0.18, 0.20, 0.22), (0.095, 0.11, 0.125))
         # Keep normals facing the incoming ray for two-sided imported geometry.
@@ -313,7 +317,7 @@ class RayTracer:
         normal[facing] *= -1.0
         azimuth, elevation = radians(lighting.azimuth), radians(lighting.elevation)
         light_direction = np.asarray(
-            (cos(elevation) * cos(azimuth), sin(elevation), cos(elevation) * sin(azimuth)),
+            (cos(elevation) * cos(azimuth), cos(elevation) * sin(azimuth), sin(elevation)),
             dtype=np.float64,
         )
         light_direction = np.broadcast_to(light_direction, normal.shape)

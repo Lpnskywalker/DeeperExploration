@@ -2,7 +2,7 @@
 
 Author: **lpnskywalker**
 
-Deeper Exploration is a Python desktop asset browser, inspector, and converter with an embedded OpenGL viewport and a progressive CPU ray-traced render view. It uses the active Assimp runtime to discover supported import/export extensions and renders the full indexed mesh on the GPU for interactive editing.
+Deeper Exploration is a Python desktop asset browser, inspector, and converter with an embedded Z-up OpenGL viewport and a progressive CPU ray-traced render view. It uses the active Assimp runtime to discover supported import/export extensions and renders the full indexed mesh on the GPU for interactive editing.
 
 Format filters are read from the Assimp DLL at runtime. The bundled Assimp 6.0.5 build currently exposes 71 unique import extensions and 16 unique export extensions; other Assimp builds may expose a different set. Open CASCADE is a fallback for STEP, IGES, BREP, STL, glTF/GLB, and VRML imports. CAD solids are tessellated into triangles; exact BREP/NURBS, animation, and full scene semantics are not retained.
 
